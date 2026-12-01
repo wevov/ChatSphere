@@ -1071,7 +1071,7 @@
       function writeAgeGateCookie(on) {
         try {
           var attrs = '; Path=/; Max-Age=31536000; SameSite=Lax';
-          if (location.protocol === 'index.html') attrs += '; Secure';
+          if (location.protocol === 'https:') attrs += '; Secure';
           document.cookie = KEY + '=' + (on ? '1' : '0') + attrs;
         } catch (_) {}
       }
@@ -1080,11 +1080,11 @@
         href = String(href || "");
         if (!href) return false;
         try {
-          var u = new URL(href%2c%20window.location.html);
+          var u = new URL(href, window.location.origin);
           var path = String(u.pathname || "");
-          if (path === "/video" || path === "video/index.html") return true;
-          if (path === "/chat" || path === "chat/index.html") return true;
-          if (path === "continue.html") {
+          if (path === "/video" || path === "/video.html" || path === "/video/" || path === "/video/index.html") return true;
+          if (path === "/chat" || path === "/chat.html" || path === "/chat/" || path === "/chat/index.html") return true;
+          if (path === "/continue" || path === "/continue.html" || path === "/continue4d91.html" || path === "/continue80df.html") {
             var mode = String(u.searchParams.get("mode") || "").toLowerCase();
             return mode === "video" || mode === "chat" || mode === "text";
           }

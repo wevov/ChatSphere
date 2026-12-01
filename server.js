@@ -448,7 +448,8 @@ async function setupFrontend() {
     configFile: path.join(__dirname, 'vite.config.js'),
     server: {
       middlewareMode: true,
-      hmr: false
+      hmr: false,
+      ws: false
     },
     appType: 'mpa'
   });

@@ -28,16 +28,31 @@ function collectHtmlEntries(dir) {
   return entries;
 }
 
+function disableHmrClientPlugin() {
+  return {
+    name: 'disable-hmr-client',
+    apply: 'serve',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html) {
+        return html.replace(/<script type="module" src="\/@vite\/client"><\/script>\s*/g, '');
+      },
+    },
+  };
+}
+
 export default defineConfig({
   root: clientDir,
   publicDir: path.resolve(__dirname, 'public'),
   appType: 'mpa',
   base: '/',
+  plugins: [disableHmrClientPlugin()],
   server: {
     host: '0.0.0.0',
     port: 3000,
     allowedHosts: true,
     hmr: false,
+    ws: false,
     proxy: {
       '/api': {
         target: `http://localhost:${process.env.API_PORT || 3001}`,
