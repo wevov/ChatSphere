@@ -12,6 +12,8 @@
  *    networks for peer-to-peer video).
  * ===================================================================== */
 
+import { io } from 'socket.io-client';
+
 (() => {
   // -------------------- Config --------------------
   const PRESET_INTERESTS = [
@@ -44,7 +46,7 @@
   ];
 
   // -------------------- State --------------------
-  const isVideoPage = location.pathname.endsWith('/video.html') ||
+  const isVideoPage = /\/video(\.html)?\/?$/.test(location.pathname) ||
                       new URLSearchParams(location.search).get('mode') === 'video';
 
   let localStream = null;
@@ -249,10 +251,15 @@
     return { country: 'Unknown', countryCode: 'UN' };
   }
 
-  window.addEventListener('load', async () => {
+  const loadUserLocation = async () => {
     userLocation = await getUserLocation().catch(() => ({ country: 'Unknown', countryCode: 'UN' }));
     console.log('User location detected:', userLocation);
-  });
+  };
+  if (document.readyState === 'complete') {
+    loadUserLocation();
+  } else {
+    window.addEventListener('load', loadUserLocation);
+  }
 
   // -------------------- Online count --------------------
   socket.on('onlineCount', (count) => {

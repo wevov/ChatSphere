@@ -367,9 +367,8 @@
     </div>
   </div>
 
-  <!-- Socket.IO client + chat app -->
-  <script src="/socket.io/socket.io.js"></script>
-  <script src="chat-app/script.js?v=working11"></script>
+  <!-- Socket.IO client + chat app (bundled by Vite) -->
+  <script type="module" src="/src/chat-app.js"></script>
   <script>
     // Hide the "your camera will appear here" empty state once local stream arrives.
     document.addEventListener('DOMContentLoaded', () => {
