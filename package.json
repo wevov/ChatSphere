@@ -1,27 +1,21 @@
 {
   "name": "ChatSphere",
   "version": "1.0.0",
-  "description": "ChatSphere — a free ChatSphere alternative for random video & text chat with strangers. Vite static frontend + working Socket.IO/WebRTC chat backend.",
-  "type": "module",
-  "main": "server/index.js",
+  "description": "ChatSphere — a free ChatSphere alternative for random video & text chat with strangers. Marketing front-end + working Socket.IO/WebRTC chat backend.",
+  "main": "server.js",
   "scripts": {
-    "dev": "concurrently -k -n backend,vite -c yellow,cyan \"npm:dev:server\" \"npm:dev:client\"",
-    "dev:server": "node server/index.js",
-    "dev:client": "vite",
-    "build": "vite build",
-    "preview": "vite preview",
-    "start": "node server/index.js"
+    "start": "node server.js",
+    "dev": "node server.js"
   },
   "dependencies": {
     "express": "^4.19.2",
+    "node-fetch": "^2.3.0",
     "socket.io": "^4.7.5"
   },
   "engines": {
     "node": ">=18"
   },
   "devDependencies": {
-    "concurrently": "^9.1.0",
-    "pm2": "^7.0.4",
-    "vite": "^6.3.5"
+    "pm2": "^7.0.4"
   }
 }

@@ -1,91 +1,44 @@
 /**
- * ChatSphere - Full Working Chat Server (Vite edition)
+ * ChatSphere - Full Working Chat Server
  *
- * Refactored from the original CommonJS server.js into an ES module so it
- * fits the Vite ("type": "module") project. The matchmaking / signalling
- * logic is unchanged:
+ * Based on the public.zip backend (Socket.IO + WebRTC matchmaking),
+ * adapted to serve the ChatSphere.com marketing front-end from /public.
  *
+ * Features:
+ *  - Static hosting for all ChatSphere.com pages (index, about, blog, etc.)
  *  - Socket.IO real-time signaling
  *  - Random matchmaking by interests + country
  *  - WebRTC peer-to-peer video/audio relay
  *  - Text chat + binary file transfer between matched strangers
- *  - Online user count broadcast + REST endpoint
- *  - IP-based country detection (ipapi.co + ipinfo.io + ipwho.is fallbacks)
- *
- * Library changes vs. the original:
- *  - `node-fetch` was removed: Node 18+ ships a native global `fetch()`
- *    (the "engines" field already required Node >= 18).
- *  - `require('socket.io')(http, ...)` became `new Server(http, ...)`
- *    (identical Socket.IO v4 semantics).
- *
- * Static hosting: in production this server serves the STATIC frontend built
- * by Vite (`npm run build` -> dist/). If dist/ has not been built yet, it
- * falls back to serving the source files from public/ (+ the root index.html
- * entry) so `npm start` never shows a dead site. During development you run
- * `npm run dev` instead: Vite serves the frontend (with the /api and
- * /socket.io proxies from vite.config.js) while this process handles only
- * the backend traffic.
+ *  - Online user count broadcast
+ *  - IP-based country detection (ipapi.co + ipinfo.io fallback)
  */
 
-import express from 'express';
-import http from 'node:http';
-import path from 'node:path';
-import fs from 'node:fs';
-import { fileURLToPath } from 'node:url';
-import { Server } from 'socket.io';
-
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const projectRoot = path.join(__dirname, '..');
-
+const express = require('express');
+const fetch = require('node-fetch');
+const path = require('path');
 const app = express();
-const httpServer = http.createServer(app);
+const http = require('http').createServer(app);
 
 // Socket.IO with increased buffer size for video file transfers
-const io = new Server(httpServer, {
+const io = require('socket.io')(http, {
   maxHttpBufferSize: 1e8, // 100 MB
   cors: { origin: '*', methods: ['GET', 'POST'] }
 });
 
-// ------------------------------------------------------------------
-// Static frontend hosting
-// ------------------------------------------------------------------
-// Prefer the Vite build output (dist/); fall back to the unbuilt sources
-// (public/ + the root index.html Vite entry) when no build exists.
-const distDir = path.join(projectRoot, 'dist');
-const publicDir = path.join(projectRoot, 'public');
-const rootIndexHtml = path.join(projectRoot, 'index.html');
-const hasBuild = fs.existsSync(path.join(distDir, 'index.html'));
-
-if (hasBuild) {
-  console.log('Serving static frontend from dist/ (Vite build output)');
-  app.use(express.static(distDir, {
-    index: 'index.html',
-    extensions: ['html']
-  }));
-} else {
-  console.warn('No dist/ build found — serving static sources from public/ instead.');
-  console.warn('(Run "npm run build" for production assets, or "npm run dev" for the Vite dev server.)');
-  app.use(express.static(publicDir, {
-    index: false,
-    extensions: ['html']
-  }));
-  // The homepage is the Vite entry file (kept at the project root).
-  app.get(['/', '/index.html'], (req, res) => res.sendFile(rootIndexHtml));
-}
-
-// The directory used to resolve (and fall back for) .html routes below.
-const staticDir = hasBuild ? distDir : publicDir;
-// The page served by the friendly 404 fallback.
-const fallbackIndexHtml = hasBuild
-  ? path.join(distDir, 'index.html')
-  : rootIndexHtml;
+// Serve all ChatSphere.com static front-end files
+app.use(express.static(path.join(__dirname, 'public'), {
+  index: 'index.html',
+  extensions: ['html']
+}));
 
 // Friendly 404 fallback to home for unknown .html routes (keeps nav links working)
 app.use((req, res, next) => {
   if (req.method === 'GET' && path.extname(req.path) === '.html') {
-    const candidate = path.join(staticDir, req.path);
+    const candidate = path.join(__dirname, 'public', req.path);
+    const fs = require('fs');
     if (!fs.existsSync(candidate)) {
-      return res.sendFile(fallbackIndexHtml);
+      return res.sendFile(path.join(__dirname, 'public', 'index.html'));
     }
   }
   next();
@@ -181,8 +134,9 @@ async function detectCountry(socket) {
   const request = socket.request;
   let ip = request.headers['x-forwarded-for'] ||
            request.headers['x-real-ip'] ||
-           request.socket?.remoteAddress ||
-           (request.connection?.socket ? request.connection.socket.remoteAddress : null);
+           request.connection.remoteAddress ||
+           request.socket.remoteAddress ||
+           (request.connection.socket ? request.connection.socket.remoteAddress : null);
 
   if (ip && ip.includes(',')) ip = ip.split(',')[0].trim();
   ip = normalizeIP(ip);
@@ -509,7 +463,7 @@ io.on('connection', socket => {
 });
 
 const PORT = process.env.PORT || 3000;
-httpServer.listen(PORT, () => {
+http.listen(PORT, () => {
   console.log('===============================================');
   console.log(` ChatSphere server running on port ${PORT}`);
   console.log(` Open: http://localhost:${PORT}`);
